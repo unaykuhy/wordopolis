@@ -7,6 +7,10 @@
   const DICTIONARY = new Set(WORDS);
   const VALUES = window.WORDOPOLIS_WORDS.values;
   const BAG = window.WORDOPOLIS_WORDS.bag;
+  const ROUND_LIMIT = 30;
+  const AUCTION_INTERVAL = 5;
+  // Auctions follow each fifth round; the final round goes straight to standings.
+  const AUCTION_ROUNDS = Array.from({length:Math.floor((ROUND_LIMIT-1)/AUCTION_INTERVAL)},(_,i)=>(i+1)*AUCTION_INTERVAL);
   const SETS = {
     CAT: { price:60, color:'#db786e', build:50 },
     MOON: { price:100, color:'#76acd5', build:75 },
@@ -463,7 +467,7 @@
     }).join('');
     const best=[...g.roundWords].sort((a,b)=>b.coins-a.coins)[0];
     $('round-highlights').innerHTML=`<div class="highlight-box"><small>WORD OF THE ROUND</small><b>${best?best.word+' · '+money(best.coins):'A quiet turn'}</b></div><div class="highlight-box"><small>FREE PARKING JACKPOT</small><b>${money(g.jackpot)}</b></div><div class="highlight-box"><small>LETTERS CLAIMED</small><b>${g.deeds.filter(d=>d.owner!==null).length} / 20</b></div>`;
-    const auction=g.round%5===0&&g.round<30;
+    const auction=AUCTION_ROUNDS.includes(g.round);
     $('round-next').textContent=g.round===30?'Thirty rounds. One city. Time to count your empire.':auction?'Five rounds, one rare opportunity. The letter auction opens next.':'Cash + deed prices + building costs = total wealth. New market prices arrive next round.';
     $('next-round').textContent=g.round===30?'Final standings ↗':auction?'Rare letter auction ↗':'Next round ↗';
     $('round-screen').hidden=false;
@@ -474,8 +478,8 @@
     if(!g||g.phase!=='between')return;
     $('next-round').disabled=true;
     const run=epoch;
-    if(g.round===30){$('next-round').disabled=false;checkGameOver(true);return;}
-    if(g.round%5===0&&g.auctionDone!==g.round){g.auctionDone=g.round;await rareAuction(run);}
+    if(g.round===ROUND_LIMIT){$('next-round').disabled=false;checkGameOver(true);return;}
+    if(AUCTION_ROUNDS.includes(g.round)&&g.auctionDone!==g.round){g.auctionDone=g.round;await rareAuction(run);}
     if(run!==epoch){$('next-round').disabled=false;return;}
     g.round++;g.roundWords=[];g.roundStart=g.players.map(worth);updateMarket();
     g.current=g.players.findIndex(p=>!p.bankrupt);g.turnSerial++;
@@ -504,20 +508,32 @@
   function renderAll() {
     if(!g)return;
     renderPlayers();renderBoard();renderPieces();renderDeeds();renderMarket();renderLog();renderRack();renderControls();
-    $('round-number').innerHTML=String(g.round).padStart(2,'0')+'<small> / 30</small>';
+    renderRoundProgress();
     $('turn-counter').textContent='TURN '+String(g.turnSerial).padStart(2,'0');
     $('center-turn').innerHTML=`ROUND ${String(g.round).padStart(2,'0')} <span>•</span> ${g.current===0?'YOUR TURN':currentPlayer().name.toUpperCase()+'’S TURN'}`;
     $('center-jackpot').textContent=money(g.jackpot);
-    $('top-jackpot').textContent=money(g.jackpot)+' POT';
     const p=currentPlayer();
     $('turn-banner').innerHTML=`<span class="live-dot"></span><b>${p.id===0?'Your turn.':p.name+' is thinking.'}</b><span>${p.jailed?'A valid word opens the jail door.':p.id===0?'Make a word. Make a move.':p.role+'.'}</span>`;
     if(g.phase==='word')updateWordFeedback();
     requestAnimationFrame(resizeBoard);
   }
+  function renderRoundProgress() {
+    const round=Math.min(ROUND_LIMIT,Math.max(1,g.round));
+    const label=`Round ${String(round).padStart(2,'0')} / ${ROUND_LIMIT}`;
+    $('round-number').textContent=label;
+    const progress=$('round-progress');
+    progress.setAttribute('aria-valuemax',ROUND_LIMIT);
+    progress.setAttribute('aria-valuenow',round);
+    progress.setAttribute('aria-valuetext',`${label}. Auctions after rounds ${AUCTION_ROUNDS.join(', ')}. Round ${ROUND_LIMIT}: final standings.`);
+    $('round-progress-fill').style.width=(round/ROUND_LIMIT*100)+'%';
+    $('round-auction-markers').innerHTML=[...AUCTION_ROUNDS,ROUND_LIMIT].map(marker=>{
+      const final=marker===ROUND_LIMIT;
+      return `<span class="round-marker ${final?'finish-marker':'auction-marker'} ${marker<=round?'reached':''}" style="left:${marker/ROUND_LIMIT*100}%" title="${final?'Final standings after round '+marker:'Rare letter auction after round '+marker}">${marker}</span>`;
+    }).join('');
+  }
   function renderPlayers() {
-    $('top-players').innerHTML=g.players.map(p=>`<div class="top-player ${p.id===g.current?'active':''} ${p.bankrupt?'bankrupt':''}" style="--player-color:${p.color}"><img class="top-avatar" src="assets/token-${p.key}.png" alt=""><div><div class="top-name">${p.name.toUpperCase()}${p.jailed?' · JAIL':''} <span class="top-combo" aria-label="Combo ${p.combo} of 3">${'●'.repeat(p.combo)+'○'.repeat(3-p.combo)}</span></div><div class="top-money">${money(p.cash)}</div></div></div>`).join('');
-    $('turn-queue').innerHTML=g.players.map(p=>`<img class="turn-token ${p.id===g.current?'active':''} ${p.bankrupt?'bankrupt':''}" src="assets/token-${p.key}.png" alt="${p.name}${p.bankrupt?', bankrupt':p.id===g.current?', current turn':''}" role="listitem" ${p.id===g.current?'aria-current="true"':''} style="--player-color:${p.color}">`).join('');
-    $('player-panels').innerHTML=g.players.map(p=>`<article class="player-panel ${p.id===g.current?'active':''} ${p.bankrupt?'bankrupt':''}" style="--player-color:${p.color}"><div class="player-info"><img src="assets/token-${p.key}.png" alt="${p.initial} token"><div><h2 class="player-name">${p.name}</h2><p class="player-tag">${p.bankrupt?'OUT OF THE GAME':p.jailed?'IN WORD JAIL':p.role.toUpperCase()}</p></div>${p.id===g.current&&!p.bankrupt?'<span class="turn-pill">'+(p.id===0?'YOUR TURN':'THINKING')+'</span>':''}</div><div class="player-cash">${money(p.cash)}</div><div class="player-stats"><span><b>${owned(p.id).length}</b> deeds</span><span><b>${money(worth(p))}</b> wealth</span></div><div class="combo-track">${[0,1,2].map(i=>`<i class="${i<p.combo?'lit':''}"></i>`).join('')}<span>COMBO ${p.combo}/3</span></div></article>`).join('');
+    $('turn-queue').innerHTML=g.players.map(p=>`<span class="turn-token ${p.id===g.current?'active':''} ${p.bankrupt?'bankrupt':''}" role="listitem" aria-label="${p.name}${p.bankrupt?', bankrupt':p.id===g.current?', current turn':''}" ${p.id===g.current?'aria-current="true"':''} style="--player-color:${p.color}"><img src="assets/token-${p.key}.png" alt=""></span>`).join('');
+    $('player-panels').innerHTML=g.players.map(p=>`<article class="player-panel ${p.id===g.current?'active':''} ${p.bankrupt?'bankrupt':''}" style="--player-color:${p.color}"><div class="player-info"><img src="assets/token-${p.key}.png" alt="${p.initial} token"><div><h2 class="player-name">${p.name}</h2><p class="player-tag">${p.bankrupt?'OUT OF THE GAME':p.jailed?'IN WORD JAIL':p.role.toUpperCase()}</p></div>${p.id===g.current&&!p.bankrupt?'<span class="turn-pill">'+(p.id===0?'YOUR TURN':'THINKING')+'</span>':''}</div><div class="player-cash">${money(p.cash)}</div><div class="player-stats"><span><b>${owned(p.id).length}</b> deeds</span>${p.jailed&&!p.bankrupt?'<span class="jail-badge" aria-label="In Word Jail">JAIL</span>':''}<span><b>${money(worth(p))}</b> wealth</span></div><div class="combo-track">${[0,1,2].map(i=>`<i class="${i<p.combo?'lit':''}"></i>`).join('')}<span>COMBO ${p.combo}/3</span></div></article>`).join('');
   }
   function renderBoard() {
     $('board-tiles').innerHTML=BOARD.map(cell=>{
@@ -562,6 +578,9 @@
   }
   function renderLog() {
     if(!g)return;
+    const ticker=$('event-ticker-text'),message=g.log[0]?.message||'';
+    if(ticker.textContent!==message)ticker.textContent=message;
+    ticker.title=message;
     $('turn-log').innerHTML=g.log.slice(0,16).map(entry=>`<li><span class="log-dot" style="--player-color:${entry.id===null?'#d8c691':g.players[entry.id].color}"></span><span class="log-text">${safe(entry.message)}<small>ROUND ${String(entry.round).padStart(2,'0')} · TURN ${entry.turn}</small></span></li>`).join('');
   }
   function renderRack() {
