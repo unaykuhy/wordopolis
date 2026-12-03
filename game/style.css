@@ -22,3 +22,12 @@
 @media(max-width:900px) and (max-height:900px){.player-panel{padding:8px 7px}.player-name{font-size:14px}.player-cash{font-size:16px}.player-info img{width:24px;height:31px}.player-stats{font-size:6px}}
 @media(max-height:700px){.table-note p{font-size:8px;line-height:1.5}.table-note h3{font-size:15px}.note-buildings{height:26px}.ownership-key{display:none}.player-panels{gap:7px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Static art stays within x=22.65–24.65% and x=75.35–77.35%, outside the centre. */
+.center-decoration{position:absolute;display:block;top:32%;width:2%;height:32%;z-index:1;opacity:.58;pointer-events:none;overflow:hidden;user-select:none}
+.center-decoration-jail{left:22.65%}
+.board-token.is-shared{width:calc(5.5% * var(--token-scale))}
+.center-decoration-coins{left:75.35%;opacity:.65}
+.center-decoration-coins .decoration-coin-stack{fill:#c69b47;stroke:#88672e;stroke-width:1}
+.center-decoration-coins .decoration-coin-face{fill:#e2bf6c;stroke:#f2d58f}
+.center-decoration-coins text{fill:#785b2b;stroke:none;font-family:Georgia,serif;font-size:13px;font-weight:700;text-anchor:middle}

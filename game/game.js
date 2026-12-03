@@ -529,10 +529,19 @@
     }).join('');
   }
   function renderPieces() {
-    $('board-pieces').innerHTML=g.players.filter(p=>!p.bankrupt).map(p=>{
-      const peers=g.players.filter(q=>!q.bankrupt&&q.pos===p.pos),n=peers.indexOf(p),offset=(n-(peers.length-1)/2)*17;
+    const players=g.players.filter(p=>!p.bankrupt);
+    // Board coordinates: shared rows/columns are 48–56 apart, wider than the shrunken images.
+    const layouts={
+      1:[[0,0]],
+      2:[[-28,0],[28,0]],
+      3:[[-24,-24],[24,-24],[0,24]],
+      4:[[-24,-24],[24,-24],[-24,24],[24,24]]
+    };
+    $('board-pieces').innerHTML=players.map(p=>{
+      const peers=players.filter(q=>q.pos===p.pos),n=peers.indexOf(p);
+      const [dx,dy]=layouts[peers.length][n],shared=peers.length>1,scale=shared?(peers.length===2?.7:.55):1;
       const [x,y]=CENTRES[p.pos];
-      return `<img class="board-token ${p.id===g.current?'is-active':''}" src="assets/token-${p.key}.png" style="left:${(x+offset)/12.8}%;top:${(y+9+n%2*6)/7.2}%" alt="${p.name}${p.jailed?' in jail':' on '+BOARD[p.pos].label}">`;
+      return `<img class="board-token ${p.id===g.current?'is-active':''}${shared?' is-shared':''}" src="assets/token-${p.key}.png" style="left:${(x+dx)/12.8}%;top:${(y+9+dy)/7.2}%;${shared?'--token-scale:'+scale+';':''}" alt="${p.name}${p.jailed?' in jail':' on '+BOARD[p.pos].label}">`;
     }).join('');
   }
   function renderDeeds() {

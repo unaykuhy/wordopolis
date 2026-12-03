@@ -91,6 +91,29 @@
             <div id="board" class="board-frame" aria-label="Twenty-eight space game board">
               <img class="board-image" src="assets/board.png" alt="Wooden game board with green felt" draggable="false">
               <div id="board-tiles" class="board-tiles"></div>
+              <svg class="center-decoration center-decoration-jail" viewBox="0 0 40 180" aria-hidden="true" focusable="false">
+                <rect x="3" y="15" width="34" height="150" rx="15" fill="#173d2e" stroke="#9aad7d" stroke-opacity=".3"/>
+                <path d="M10 22v136m10-140v144m10-140v136" fill="none" stroke="#0e2e23" stroke-width="3" stroke-linecap="round"/>
+                <path d="M11 23v134m10-138v142m10-138v134" fill="none" stroke="#607956" stroke-opacity=".55"/>
+                <path d="M6 49h28M6 131h28" fill="none" stroke="#8da07b" stroke-opacity=".5" stroke-width="2"/>
+              </svg>
+              <svg class="center-decoration center-decoration-coins" viewBox="0 0 40 180" aria-hidden="true" focusable="false">
+                <g class="decoration-coin-stack">
+                  <circle cx="27" cy="100" r="10"/><circle cx="27" cy="95" r="10"/>
+                  <circle class="decoration-coin-face" cx="27" cy="90" r="10"/>
+                  <text x="27" y="94">$</text>
+                </g>
+                <g class="decoration-coin-stack">
+                  <circle cx="13" cy="116" r="11"/><circle cx="13" cy="111" r="11"/>
+                  <circle class="decoration-coin-face" cx="13" cy="106" r="11"/>
+                  <text x="13" y="110">$</text>
+                </g>
+                <g class="decoration-coin-stack">
+                  <circle cx="26" cy="131" r="12"/><circle cx="26" cy="126" r="12"/>
+                  <circle class="decoration-coin-face" cx="26" cy="121" r="12"/>
+                  <text x="26" y="125">$</text>
+                </g>
+              </svg>
               <div class="board-center">
                 <div class="center-kicker"><span>EST. THIS VERY TURN</span><span>✦</span></div>
                 <h1>WORDOPOLIS</h1><p class="center-tagline">SMALL WORDS. BIG EMPIRES.</p>
